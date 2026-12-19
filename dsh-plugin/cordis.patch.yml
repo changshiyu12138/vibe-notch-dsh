@@ -1,0 +1,6 @@
+- insert:
+    - id: vibenotch-dsh-bridge
+      name: vibenotch-dsh-bridge
+      config:
+        socketPath: /tmp/claude-island.sock
+        interactive: true

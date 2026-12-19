@@ -1,0 +1,126 @@
+# Vibe Notch (DSH)
+
+A fork of [farouqaldori/vibe-notch](https://github.com/farouqaldori/vibe-notch) adapted for
+[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH) instead of Claude Code.
+
+The notch UI, session monitoring and approval buttons are unchanged. What changed is **how
+sessions report in**: upstream installed Claude Code hooks into `~/.claude/settings.json`; this
+fork ships a DSH Cordis plugin instead.
+
+## Why a plugin and not a hook
+
+| | Upstream | This fork |
+|---|---|---|
+| Event source | `~/.claude/settings.json` hooks | **Cordis plugin** (`dsh-plugin/`) |
+| Transport | Python script → Unix socket | Plugin → Unix socket (same wire format) |
+| Approval | `PermissionRequest` hook output | `approval/request` waterfall |
+| Files touched | `~/.claude/hooks/`, `~/.claude/settings.json` | DSH profile only |
+
+The app's socket wire format (`/tmp/claude-island.sock`) is deliberately unchanged, so the
+Swift side needed almost no porting.
+
+## Architecture
+
+```
+DSH host process
+  └── vibenotch-dsh-bridge   (dsh-plugin/index.js, a Cordis bundle)
+        │  session/created · agent/status · tools/* · approval/request
+        ▼
+  Unix socket  /tmp/claude-island.sock
+        ▼
+Vibe Notch.app (Swift)
+  HookSocketServer → SessionStore → notch UI
+```
+
+### Event mapping
+
+| DSH event | App event | App status | Waits for reply |
+|---|---|---|---|
+| `session/created` | `SessionStart` | `waiting_for_input` | no |
+| `session/disposed` | `SessionEnd` | `ended` | no |
+| `agent/status` = running | `UserPromptSubmit` | `processing` | no |
+| `agent/status` = idle | `Stop` | `waiting_for_input` | no |
+| `tools/pre-execute` | `PreToolUse` | `running_tool` | no |
+| `tools/post-execute` | `PostToolUse` / `PostToolUseFailure` | `processing` | no |
+| `approval/request` | `PermissionRequest` | `waiting_for_approval` | **yes** |
+
+### Approval semantics
+
+`approval/request` is a DSH waterfall. The bridge claims a request only when it has both a
+session id and a tool-call id, forwards it to the notch, and maps the answer back:
+
+| Island answer | DSH outcome |
+|---|---|
+| `allow` | `allowed-once` (one-shot grant; never persisted) |
+| `deny` | `rejected` |
+| `ask` / no answer / timeout / app not running | delegates via `next()` |
+
+Delegating on failure matters: when the app is closed, approvals fall back to DSH's own
+answerers (Web GUI, SDK) instead of failing closed.
+
+## Install
+
+### 1. The bridge plugin
+
+```bash
+cd dsh-plugin
+npm link          # or copy the directory into your profile's plugin location
+```
+
+Then add the bundle to your DSH profile. The bundle declares its own patch row
+(`cordis.patch.yml`), so enabling the bundle is enough:
+
+```yaml
+- insert:
+    - id: vibenotch-dsh-bridge
+      name: vibenotch-dsh-bridge
+      config:
+        socketPath: /tmp/claude-island.sock
+        interactive: true
+```
+
+### 2. The app
+
+```bash
+xcodebuild -scheme ClaudeIsland -configuration Release build
+```
+
+Grant **Accessibility** when the notch menu asks — it is used to focus the terminal holding
+the session.
+
+## Configuration
+
+| Key | Default | Meaning |
+|---|---|---|
+| `socketPath` | `/tmp/claude-island.sock` | Socket the app listens on |
+| `interactive` | `true` | Claim `approval/request`; set `false` for a read-only notch |
+| `approvalTimeoutMs` | `120000` | How long to wait for an island answer before delegating |
+| `log` | `true` | Append to `~/Library/Logs/VibeNotchDSH/bridge.log` |
+
+## Verify
+
+The bridge has an offline test suite that drives synthetic DSH events against a mock island
+socket — it needs neither the app nor a running DSH:
+
+```bash
+node test/bridge.test.mjs
+```
+
+To watch a live session, tail the bridge log:
+
+```bash
+tail -f ~/Library/Logs/VibeNotchDSH/bridge.log
+```
+
+## Differences from upstream
+
+- Claude Code hook installation removed; `HookInstaller` now only **cleans up** legacy
+  `claude-island-state.py` entries left in `~/.claude/settings.json` by upstream builds.
+- The menu's "Hooks" toggle became a read-only **DSH bridge** status row.
+- Mixpanel analytics from upstream are not wired to a project of ours; see `Analytics`.
+- Claude-specific surfaces (tmux targeting, `~/.claude` project history discovery) still work
+  but are not exercised by DSH.
+
+## License
+
+Apache 2.0, inherited from upstream. See `LICENSE.md`.

@@ -1,0 +1,3 @@
+#!/bin/bash
+printf '%s\n' "$*" >> "${CLAUDE_SHIM_LOG:-/tmp/git_shim.log}"
+exec /usr/bin/git -c http.proxy= -c https.proxy= "$@"
