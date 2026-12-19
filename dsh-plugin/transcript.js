@@ -41,6 +41,26 @@ export function transcriptPathFor(sessionId, cwd) {
   return path.join(base, 'projects', projectDirFor(cwd), `${sessionId}.jsonl`)
 }
 
+/**
+ * Absolute path of a subagent transcript.
+ *
+ * Claude Code nests child transcripts under the parent session:
+ *   projects/<proj>/<parentSessionId>/subagents/agent-<childId>.jsonl
+ * which is exactly what ConversationParser.subagentFilePath() looks for. DSH
+ * identifies children by their own session id, so the mapping is 1:1.
+ */
+export function subagentTranscriptPathFor(parentSessionId, childId, cwd) {
+  const base = process.env.VIBENOTCH_CLAUDE_DIR ?? path.join(HOME, '.claude')
+  return path.join(
+    base,
+    'projects',
+    projectDirFor(cwd),
+    parentSessionId,
+    'subagents',
+    `agent-${childId}.jsonl`,
+  )
+}
+
 /** ISO-8601 with milliseconds, the format the Swift ISO formatter expects. */
 function isoTime(ms) {
   const date = Number.isFinite(ms) ? new Date(ms) : new Date()
@@ -170,6 +190,36 @@ export class TranscriptProjector {
     this.log = options.log ?? (() => {})
     /** @type {Map<string, {fd: number|null}>} */
     this.files = new Map()
+    /**
+     * childId -> { parentSessionId, cwd }. Populated from subagent/catalog, which
+     * is how a child's own session events are routed to the parent's subagent
+     * file instead of a top-level transcript.
+     * @type {Map<string, {parentSessionId: string, cwd: string}>}
+     */
+    this.children = new Map()
+  }
+
+  /** Remember which parent a child session belongs to. */
+  registerChild(parentSessionId, childId, cwd) {
+    if (typeof childId !== 'string' || childId.length === 0) return
+    this.children.set(childId, { parentSessionId, cwd })
+  }
+
+  /** Forget a child once it settles. */
+  unregisterChild(childId) {
+    this.children.delete(childId)
+  }
+
+  /**
+   * Resolve the write target for a session id: the parent's subagent file when
+   * the id is a known child, else the session's own transcript.
+   */
+  targetFor(sessionId, cwd) {
+    const child = this.children.get(sessionId)
+    if (child !== undefined) {
+      return subagentTranscriptPathFor(child.parentSessionId, sessionId, child.cwd)
+    }
+    return transcriptPathFor(sessionId, cwd)
   }
 
   /**
@@ -179,7 +229,7 @@ export class TranscriptProjector {
   write(sessionId, cwd, event) {
     const records = projectEvent(event)
     if (records.length === 0) return undefined
-    const target = transcriptPathFor(sessionId, cwd)
+    const target = this.targetFor(sessionId, cwd)
     try {
       fs.mkdirSync(path.dirname(target), { recursive: true })
       // Append with a single write so concurrent readers never see half a line.

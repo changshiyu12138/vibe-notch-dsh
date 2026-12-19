@@ -52,6 +52,12 @@ Swift side stays untouched and simply finds a transcript where it expected one.
 Without this layer the island receives approvals but logs
 `Tool <id> not found in chatItems` and never shows a card.
 
+Subagents are routed too: a `subagent/catalog` event registers the child, and the
+child's own events are written to
+`projects/<proj>/<parent>/subagents/agent-<child>.jsonl` — the exact path
+`ConversationParser.subagentFilePath()` reads — so the island shows what a
+delegated agent did instead of a bare tool line.
+
 ### Event mapping
 
 | DSH event | App event | App status | Waits for reply |
@@ -155,8 +161,8 @@ tail -f ~/Library/Logs/VibeNotchDSH/bridge.log
 - **Dependencies**: the Sparkle auto-updater and Mixpanel analytics were dropped. They are not
   part of the DSH path, and the analytics carried upstream's own project token.
 - Mixpanel analytics from upstream are not wired to a project of ours; see `Analytics`.
-- Claude-specific surfaces (tmux targeting, `~/.claude` project history discovery) still work
-  but are not exercised by DSH.
+- Claude-specific surfaces that DSH has no equivalent for are left alone: tmux window
+  targeting and `/clear` detection (a fresh DSH session already starts a fresh transcript).
 
 ## License
 

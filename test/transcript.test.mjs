@@ -15,6 +15,7 @@ import {
   projectDirFor,
   projectEvent,
   transcriptPathFor,
+  subagentTranscriptPathFor,
   TranscriptProjector,
 } from '../dsh-plugin/transcript.js'
 
@@ -181,6 +182,44 @@ test('projector appends newline-delimited JSON that round-trips', () => {
 
     projector.remove('sess-1', cwd)
     assert.equal(fs.existsSync(file), false, 'remove deletes the transcript')
+  } finally {
+    if (previous === undefined) delete process.env.VIBENOTCH_CLAUDE_DIR
+    else process.env.VIBENOTCH_CLAUDE_DIR = previous
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})
+
+test('subagentTranscriptPathFor nests under the parent session', () => {
+  const p = subagentTranscriptPathFor('parent-1', 'child-9', '/Users/csy/proj')
+  assert.ok(p.endsWith('/projects/-Users-csy-proj/parent-1/subagents/agent-child-9.jsonl'), p)
+})
+
+test('a registered child writes to the parent subagent file', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vibenotch-child-'))
+  const previous = process.env.VIBENOTCH_CLAUDE_DIR
+  process.env.VIBENOTCH_CLAUDE_DIR = tmp
+  try {
+    const projector = new TranscriptProjector({ log: () => {} })
+    const cwd = '/Users/csy/proj'
+    projector.registerChild('parent-1', 'child-9', cwd)
+    const written = projector.write('child-9', cwd, {
+      type: 'assistant/message', seq: 3, time: 3,
+      data: { message: { id: 'c1', content: [
+        { type: 'tool-call', id: 'call_child', name: 'grep', arguments: '{"pattern":"x"}' },
+      ] } },
+    })
+    assert.equal(written, subagentTranscriptPathFor('parent-1', 'child-9', cwd))
+    assert.ok(fs.existsSync(written), 'subagent transcript should exist')
+    const rec = JSON.parse(fs.readFileSync(written, 'utf8').trim())
+    assert.equal(rec.message.content[0].type, 'tool_use')
+
+    // After the child settles it routes like an ordinary session again.
+    projector.unregisterChild('child-9')
+    const after = projector.write('child-9', cwd, {
+      type: 'assistant/message', seq: 4, time: 4,
+      data: { message: { id: 'c2', content: [{ type: 'text', text: 'done' }] } },
+    })
+    assert.equal(after, transcriptPathFor('child-9', cwd))
   } finally {
     if (previous === undefined) delete process.env.VIBENOTCH_CLAUDE_DIR
     else process.env.VIBENOTCH_CLAUDE_DIR = previous

@@ -276,11 +276,30 @@ export function apply(ctx, config = {}) {
   ctx.on('session/event', (session, event) => {
     const sessionId = session?.id
     if (typeof sessionId !== 'string' || sessionId.length === 0) return
+
+    // A subagent catalog event announces a child session before its events
+    // arrive. Recording it lets those events land in the parent's subagent file
+    // (projects/<proj>/<parent>/subagents/agent-<child>.jsonl), which is where
+    // the app looks for child tool activity.
+    if (event?.type === 'subagent/catalog') {
+      const childId = event.data?.childId
+      if (typeof childId === 'string' && childId.length > 0) {
+        projector.registerChild(sessionId, childId, cwdOf(ctx, undefined, session))
+      }
+    }
+
     try {
       projector.write(sessionId, cwdOf(ctx, undefined, session), event)
     } catch (error) {
       log(`transcript projection failed: ${String(error)}`)
     }
+  })
+
+  // A subagent settling frees its routing entry; its file stays on disk so the
+  // island can still show what the child did.
+  ctx.on('subagent/end', (info) => {
+    const childId = info?.child?.id ?? info?.childId ?? info?.sessionId ?? info?.agent?.session?.id
+    if (typeof childId === 'string') projector.unregisterChild(childId)
   })
 
   ctx.on('session/disposed', (session) => {
