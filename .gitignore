@@ -42,3 +42,7 @@ releases/
 # Xcode backup
 *.xcodeproj.backup/
 CLAUDE.md
+
+# Build logs
+build.log
+*.log

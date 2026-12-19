@@ -24,13 +24,33 @@ Swift side needed almost no porting.
 ```
 DSH host process
   └── vibenotch-dsh-bridge   (dsh-plugin/index.js, a Cordis bundle)
-        │  session/created · agent/status · tools/* · approval/request
-        ▼
-  Unix socket  /tmp/claude-island.sock
-        ▼
-Vibe Notch.app (Swift)
-  HookSocketServer → SessionStore → notch UI
+        │
+        ├─ session/created · agent/status · tools/* · approval/request
+        │     ▼
+        │  Unix socket  /tmp/claude-island.sock
+        │     ▼
+        │  Vibe Notch.app (Swift) — HookSocketServer → SessionStore → notch UI
+        │
+        └─ session/event  →  transcript.js
+              ▼
+           ~/.claude/projects/<escaped-cwd>/<sessionId>.jsonl   (Claude-shaped)
+              ▼
+           ConversationParser.swift — chat history + approval cards
 ```
+
+### Why a transcript projection
+
+The Swift app renders chat history and—critically—approval cards by parsing a
+Claude Code transcript. `ConversationParser.swift` is hard-coded to Claude's block
+vocabulary, and an approval card can only attach to a `tool_use` block it finds
+there. DSH writes a different, zstd-framed log.
+
+Rather than teach ~1100 lines of Swift a second format, `transcript.js` projects
+DSH's session events into the Claude shape at the path the app already reads. The
+Swift side stays untouched and simply finds a transcript where it expected one.
+
+Without this layer the island receives approvals but logs
+`Tool <id> not found in chatItems` and never shows a card.
 
 ### Event mapping
 
@@ -97,16 +117,27 @@ the session.
 | `approvalTimeoutMs` | `120000` | How long to wait for an island answer before delegating |
 | `log` | `true` | Append to `~/Library/Logs/VibeNotchDSH/bridge.log` |
 
+Transcript projection writes to `~/.claude/projects/...` so the app can read it.
+Override that root with `VIBENOTCH_CLAUDE_DIR` (both halves honour
+`VIBENOTCH_SOCKET` for the socket path).
+
 ## Verify
 
-The bridge has an offline test suite that drives synthetic DSH events against a mock island
-socket — it needs neither the app nor a running DSH:
-
 ```bash
+# offline: protocol + projection, needs neither the app nor a running DSH
 node test/bridge.test.mjs
+node test/transcript.test.mjs
+
+# replay a real DSH session log through the projector
+node test/replay-session.mjs
+
+# against a running app
+node test/live-e2e.mjs       # socket, lifecycle, tool events
+node test/approval-e2e.mjs   # approval attaches to a real tool call
+node test/approval-interactive.mjs  # full round trip: click Allow in the notch
 ```
 
-To watch a live session, tail the bridge log:
+Watch a live session:
 
 ```bash
 tail -f ~/Library/Logs/VibeNotchDSH/bridge.log

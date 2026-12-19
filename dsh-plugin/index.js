@@ -29,6 +29,7 @@ import net from 'node:net'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+import { TranscriptProjector } from './transcript.js'
 
 /** Wire contract version; bump when the app-side status names change. */
 const WIRE_VERSION = 1
@@ -267,7 +268,24 @@ export function apply(ctx, config = {}) {
     })
   })
 
+  // Project DSH's session events into a Claude-shaped transcript so the app can
+  // render chat history and attach approval cards to the right tool call. Without
+  // this the island receives approvals but has no tool call to hang them on.
+  const projector = new TranscriptProjector({ log })
+
+  ctx.on('session/event', (session, event) => {
+    const sessionId = session?.id
+    if (typeof sessionId !== 'string' || sessionId.length === 0) return
+    try {
+      projector.write(sessionId, cwdOf(ctx, undefined, session), event)
+    } catch (error) {
+      log(`transcript projection failed: ${String(error)}`)
+    }
+  })
+
   ctx.on('session/disposed', (session) => {
+    // Keep the transcript: the island may still show the session briefly and
+    // the user can revisit it. Only the socket lifetime ends here.
     emit({
       session_id: session?.id,
       cwd: cwdOf(ctx, undefined, session),
