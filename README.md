@@ -148,6 +148,12 @@ tail -f ~/Library/Logs/VibeNotchDSH/bridge.log
 - Claude Code hook installation removed; `HookInstaller` now only **cleans up** legacy
   `claude-island-state.py` entries left in `~/.claude/settings.json` by upstream builds.
 - The menu's "Hooks" toggle became a read-only **DSH bridge** status row.
+- **Branding**: the header mark and the app icon are the official DeepSeek logo (the 知
+  glyph knocked out of a rounded blue square), taken verbatim from the SVG on deepseek.com.
+  Upstream's walking Claude crab is replaced by `DeepSeekMarkIcon`, which while a session is
+  processing bobs, breathes, glows and sweeps a light sheen across the mark; idle is still.
+- **Dependencies**: the Sparkle auto-updater and Mixpanel analytics were dropped. They are not
+  part of the DSH path, and the analytics carried upstream's own project token.
 - Mixpanel analytics from upstream are not wired to a project of ours; see `Analytics`.
 - Claude-specific surfaces (tmux targeting, `~/.claude` project history discovery) still work
   but are not exercised by DSH.
