@@ -122,6 +122,7 @@ the session.
 | `interactive` | `true` | Claim `approval/request`; set `false` for a read-only notch |
 | `approvalTimeoutMs` | `120000` | How long to wait for an island answer before delegating |
 | `log` | `true` | Append to `~/Library/Logs/VibeNotchDSH/bridge.log` |
+| `verbose` | `false` | Trace every frame sent to the app (diagnosing "the notch shows nothing") |
 
 Transcript projection writes to `~/.claude/projects/...` so the app can read it.
 Override that root with `VIBENOTCH_CLAUDE_DIR` (both halves honour

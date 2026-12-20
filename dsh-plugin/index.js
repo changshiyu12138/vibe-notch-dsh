@@ -248,13 +248,24 @@ export function apply(ctx, config = {}) {
     ? Math.max(1_000, config.approvalTimeoutMs)
     : APPROVAL_TIMEOUT_MS
   const interactive = config.interactive !== false
+  const verbose = config.verbose === true
   logEnabled = config.log !== false
 
   log(`bridge loaded (wire ${WIRE_VERSION}, socket ${socketPath}, interactive ${interactive})`)
 
-  /** Emit one frame, swallowing transport failures. */
+  /**
+   * Emit one frame, swallowing transport failures.
+   *
+   * `verbose` traces every frame. It is off by default because a busy session
+   * produces hundreds of tool events per minute; turn it on when diagnosing
+   * "the notch shows nothing" and you need to tell "no events fired" apart from
+   * "events fired but the app ignored them".
+   */
   const emit = (frame) => {
     const payload = { wire_version: WIRE_VERSION, ...frame }
+    if (verbose) {
+      log(`emit ${frame.event} session=${String(frame.session_id).slice(0, 8)}${frame.tool ? ` tool=${frame.tool}` : ''}${frame.status ? ` status=${frame.status}` : ''}`)
+    }
     sendOnce(socketPath, payload).catch(() => {})
   }
 
