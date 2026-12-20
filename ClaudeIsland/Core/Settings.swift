@@ -25,9 +25,17 @@ enum NotificationSound: String, CaseIterable {
     case submarine = "Submarine"
     case basso = "Basso"
 
-    /// The system sound name to use with NSSound, or nil for no sound
+    /// The system sound name to use with NSSound, or nil for no sound.
+    ///
+    /// This is the NSSound asset name, so it must stay the English rawValue even
+    /// when the UI is localized — translating it would make NSSound find no file.
     var soundName: String? {
         self == .none ? nil : rawValue
+    }
+
+    /// Display name for the UI, localized through Localizable.strings.
+    var displayName: String {
+        String(localized: String.LocalizationValue(rawValue))
     }
 }
 

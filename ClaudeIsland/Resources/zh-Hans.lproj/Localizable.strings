@@ -1,0 +1,81 @@
+/*
+ *  Localizable.strings (zh-Hans)
+ *  Vibe Notch (DSH)
+ *
+ *  简体中文界面文案。键名保持英文，便于对照代码。
+ *  Add a new language by copying this file into <lang>.lproj — no code changes.
+ */
+
+/* ===== 菜单 ===== */
+"Back" = "返回";
+"Launch at Login" = "开机自动启动";
+
+/* DSH 桥接状态 */
+"DSH bridge active" = "DSH 桥接已连接";
+"DSH bridge not detected" = "未检测到 DSH 桥接";
+
+/* 系统权限 */
+"Accessibility" = "辅助功能";
+"On" = "已开启";
+"Off" = "已关闭";
+"Auto" = "自动";
+"Enable" = "去开启";
+
+/* 关于 */
+"Version" = "版本";
+"Star on GitHub" = "在 GitHub 上点星";
+"Quit" = "退出";
+
+/* ===== 设置行 ===== */
+"Screen" = "显示屏幕";
+"Automatic" = "自动";
+"Built-in or Main" = "内置屏或主屏";
+"Notification Sound" = "提示音";
+"Claude Directory" = "Claude 目录";
+"Auto-detect" = "自动检测";
+"Choose folder…" = "选择文件夹…";
+
+/* ===== 提示音名（系统声音名，保留原名更易辨认，此处给出中文说明） ===== */
+"None" = "无";
+"Pop" = "波普";
+"Ping" = "叮";
+"Tink" = "叮当";
+"Glass" = "玻璃";
+"Blow" = "吹气";
+"Bottle" = "瓶子";
+"Frog" = "青蛙";
+"Funk" = "放克";
+"Hero" = "英雄";
+"Morse" = "摩斯";
+"Purr" = "呼噜";
+"Sosumi" = "Sosumi";
+"Submarine" = "潜艇";
+"Basso" = "低音";
+
+/* ===== 审批按钮 ===== */
+"Allow" = "允许";
+"Deny" = "拒绝";
+
+/* ===== 会话状态 ===== */
+"Needs your input" = "等待你的输入";
+"Claude Code needs your input" = "有会话在等待你的输入";
+"Go to Terminal" = "前往终端";
+"Run claude in terminal" = "在终端中运行";
+"Terminal" = "终端";
+
+/* ===== 聊天视图 ===== */
+"You:" = "你：";
+"Loading messages..." = "正在加载消息…";
+"No messages yet" = "暂无消息";
+"No sessions" = "暂无会话";
+"No results found" = "未找到结果";
+"No matches found" = "没有匹配项";
+"No files found" = "未找到文件";
+"Completed" = "已完成";
+"Interrupted" = "已中断";
+"Subagent used \\(tools.count) tools:" = "子代理使用了 \\(tools.count) 个工具：";
+"Background task: \\(bgId)" = "后台任务：\\(bgId)";
+"Exit: \\(exitCode)" = "退出码：\\(exitCode)";
+"Status: \\(result.status)" = "状态：\\(result.status)";
+"Image (\\(image.mediaType))" = "图片（\\(image.mediaType)）";
+"stderr:" = "标准错误：";

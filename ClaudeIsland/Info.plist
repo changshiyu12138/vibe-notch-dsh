@@ -17,12 +17,13 @@
     <key>NSHumanReadableCopyright</key>
     <string>Copyright 2025. All rights reserved.</string>
 
-    <!-- Sparkle Update Configuration -->
-    <key>SUFeedURL</key>
-    <string>https://vibenotch.app/appcast.xml</string>
-    <key>SUPublicEDKey</key>
-    <string>w5NwH5KRfE7LfeZ09J8lWx3UQrWTqUbfH4HHBa1OPRk=</string>
-    <key>SUEnableAutomaticChecks</key>
-    <true/>
+    <!-- Localization: the app ships Simplified Chinese; English is the base language. -->
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh_CN</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>zh-Hans</string>
+        <string>en</string>
+    </array>
 </dict>
 </plist>

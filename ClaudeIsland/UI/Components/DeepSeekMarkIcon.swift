@@ -138,39 +138,87 @@ private final class WhaleTailFrames {
         let resolved = NSColor(tint).usingColorSpace(.sRGB) ?? .systemBlue
         let pixels = max(Int(size.rounded(.up) * 2), 28)   // 2x for retina crispness
 
-        guard let ctx = CGContext(data: nil,
-                                  width: pixels,
-                                  height: pixels,
-                                  bitsPerComponent: 8,
-                                  bytesPerRow: 0,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+        // The asset is grayscale+alpha line art: the tail is drawn dark on a light
+        // background, not as a transparent silhouette. Using alpha alone as the mask
+        // would fill the whole square, so the coverage is (1 - gray) * alpha:
+        // dark strokes become opaque, the light background drops out.
+        guard let tintedCG = Self.tintLineArt(cg, tint: resolved.cgColor, pixels: pixels) else {
             return nil
         }
-        // Draw the alpha mask, then tint it: source-over a solid tinted rect
-        // clipped to the mask keeps the tail's antialiased edge.
-        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: pixels, height: pixels))
-        let tinted = ctx.makeImage().flatMap { mask -> CGImage? in
-            guard let out = CGContext(data: nil,
-                                      width: pixels,
-                                      height: pixels,
-                                      bitsPerComponent: 8,
-                                      bytesPerRow: 0,
-                                      space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
-                  let maskRef = mask.copy(colorSpace: CGColorSpaceCreateDeviceRGB()) as CGImage? else {
-                return nil
-            }
-            out.clip(to: CGRect(x: 0, y: 0, width: pixels, height: pixels), mask: maskRef)
-            out.setFillColor(resolved.cgColor)
-            out.fill(CGRect(x: 0, y: 0, width: pixels, height: pixels))
-            return out.makeImage()
-        }
-        guard let tintedImage = tinted else { return nil }
 
-        let image = NSImage(cgImage: tintedImage, size: NSSize(width: size, height: size))
+        let image = NSImage(cgImage: tintedCG, size: NSSize(width: size, height: size))
         cache[key] = image
         return image
+    }
+
+    /// Recolour grayscale line art to a solid tint.
+    ///
+    /// Reads the source as 8-bit gray+alpha, computes coverage per pixel, and
+    /// writes a premultiplied RGBA image. Antialiased stroke edges are preserved
+    /// because coverage is continuous rather than thresholded.
+    private static func tintLineArt(_ source: CGImage, tint: CGColor, pixels: Int) -> CGImage? {
+        let w = pixels, h = pixels
+        guard let grayCtx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+                                      bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
+                                      bitmapInfo: CGImageAlphaInfo.alphaOnly.rawValue) else { return nil }
+        // Draw through an alpha-only context first to learn the shape's alpha,
+        // then sample the gray channel separately for stroke darkness.
+        grayCtx.interpolationQuality = .high
+        grayCtx.draw(source, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let shapeAlpha = grayCtx.data else { return nil }
+
+        let alphaBytes = shapeAlpha.bindMemory(to: UInt8.self, capacity: w * h)
+        var rgba = [UInt8](repeating: 0, count: w * h * 4)
+
+        // Convert gray+alpha source into RGBA by decoding it once more to RGB.
+        guard let rgbCtx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8,
+                                     bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        rgbCtx.interpolationQuality = .high
+        // Paint white first so the light background reads as "no stroke".
+        rgbCtx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        rgbCtx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+        rgbCtx.draw(source, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let rgbData = rgbCtx.data else { return nil }
+        let rgbaBytes = rgbData.bindMemory(to: UInt8.self, capacity: w * h * 4)
+
+        let comps = tint.components ?? [0, 0, 0, 1]
+        let tr = UInt8(max(0, min(1, comps.count > 0 ? comps[0] : 0)) * 255)
+        let tg = UInt8(max(0, min(1, comps.count > 1 ? comps[1] : 0)) * 255)
+        let tb = UInt8(max(0, min(1, comps.count > 2 ? comps[2] : 0)) * 255)
+
+        for i in 0..<(w * h) {
+            let off = i * 4
+            let luma = (Int(rgbaBytes[off]) * 299 + Int(rgbaBytes[off + 1]) * 587 + Int(rgbaBytes[off + 2]) * 114) / 1000
+            let a = Double(alphaBytes[i]) / 255.0
+            // Darkness of the stroke, scaled by the shape's own alpha.
+            let coverage = (1.0 - Double(luma) / 255.0) * a
+            let cov = UInt8(max(0, min(1, coverage)) * 255)
+            let inv = 255 - cov
+            // Premultiplied RGBA.
+            rgba[off]     = UInt8((Int(tr) * Int(cov) + Int(255) * Int(inv)) / 255)
+            rgba[off + 1] = UInt8((Int(tg) * Int(cov) + Int(255) * Int(inv)) / 255)
+            rgba[off + 2] = UInt8((Int(tb) * Int(cov) + Int(255) * Int(inv)) / 255)
+            rgba[off + 3] = cov
+        }
+
+        // Pixel buffer above is straight (unpremultiplied) colour; build the final
+        // image as premultiplied so the tail composites cleanly on any background.
+        for i in 0..<(w * h) {
+            let off = i * 4
+            let a = Int(rgba[off + 3])
+            rgba[off]     = UInt8(Int(rgba[off]) * a / 255)
+            rgba[off + 1] = UInt8(Int(rgba[off + 1]) * a / 255)
+            rgba[off + 2] = UInt8(Int(rgba[off + 2]) * a / 255)
+        }
+
+        guard let provider = CGDataProvider(data: Data(rgba) as CFData),
+              let out = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32,
+                                bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                                provider: provider, decode: nil, shouldInterpolate: true,
+                                intent: .defaultIntent) else { return nil }
+        return out
     }
 }
 

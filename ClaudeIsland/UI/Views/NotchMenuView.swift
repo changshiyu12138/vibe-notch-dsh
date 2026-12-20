@@ -27,7 +27,7 @@ struct NotchMenuView: View {
                 // Back button
                 MenuRow(
                     icon: "chevron.left",
-                    label: "Back"
+                    label: String(localized: "Back")
                 ) {
                     viewModel.toggleMenu()
                 }
@@ -48,7 +48,7 @@ struct NotchMenuView: View {
                 // System settings
                 MenuToggleRow(
                     icon: "power",
-                    label: "Launch at Login",
+                    label: String(localized: "Launch at Login"),
                     isOn: launchAtLogin
                 ) {
                     do {
@@ -70,7 +70,9 @@ struct NotchMenuView: View {
                 // sandbox, and silently flipping this switch would do nothing.
                 MenuRow(
                     icon: hooksInstalled ? "checkmark.circle.fill" : "exclamationmark.circle",
-                    label: hooksInstalled ? "DSH bridge active" : "DSH bridge not detected",
+                    label: hooksInstalled
+                        ? String(localized: "DSH bridge active")
+                        : String(localized: "DSH bridge not detected"),
                     isDestructive: false
                 ) {
                     if let url = URL(string: "https://github.com/changshiyu12138/vibe-notch-dsh#install") {
@@ -89,7 +91,7 @@ struct NotchMenuView: View {
 
                 MenuRow(
                     icon: "star",
-                    label: "Star on GitHub"
+                    label: String(localized: "Star on GitHub")
                 ) {
                     if let url = URL(string: "https://github.com/farouqaldori/vibe-notch") {
                         NSWorkspace.shared.open(url)
@@ -102,7 +104,7 @@ struct NotchMenuView: View {
 
                 MenuRow(
                     icon: "xmark.circle",
-                    label: "Quit",
+                    label: String(localized: "Quit"),
                     isDestructive: true
                 ) {
                     NSApplication.shared.terminate(nil)
@@ -149,7 +151,7 @@ struct VersionRow: View {
                 .foregroundColor(.white.opacity(isHovered ? 1.0 : 0.7))
                 .frame(width: 16)
 
-            Text("Version")
+            Text("Version")  // localized by Localizable.strings
                 .font(.system(size: 13, weight: .medium))
                 .foregroundColor(.white.opacity(isHovered ? 1.0 : 0.7))
 
@@ -190,7 +192,7 @@ struct AccessibilityRow: View {
                 .foregroundColor(textColor)
                 .frame(width: 16)
 
-            Text("Accessibility")
+            Text("Accessibility")  // localized by Localizable.strings
                 .font(.system(size: 13, weight: .medium))
                 .foregroundColor(textColor)
 
@@ -201,12 +203,12 @@ struct AccessibilityRow: View {
                     .fill(TerminalColors.green)
                     .frame(width: 6, height: 6)
 
-                Text("On")
+                Text("On")  // localized by Localizable.strings
                     .font(.system(size: 11))
                     .foregroundColor(.white.opacity(0.4))
             } else {
                 Button(action: openAccessibilitySettings) {
-                    Text("Enable")
+                    Text("Enable")  // localized by Localizable.strings
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(.black)
                         .padding(.horizontal, 10)

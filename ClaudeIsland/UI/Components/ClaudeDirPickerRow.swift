@@ -96,7 +96,7 @@ struct ClaudeDirPickerRow: View {
 
     /// Short display string for the main row's right side.
     private var displayValue: String {
-        isCustom ? shortenedPath(currentValue) : "Auto-detect"
+        isCustom ? shortenedPath(currentValue) : String(localized: "Auto-detect")
     }
 
     /// What `Auto-detect` actually resolves to right now (for the sublabel).
