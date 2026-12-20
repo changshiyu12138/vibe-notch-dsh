@@ -155,10 +155,17 @@ tail -f ~/Library/Logs/VibeNotchDSH/bridge.log
 - Claude Code hook installation removed; `HookInstaller` now only **cleans up** legacy
   `claude-island-state.py` entries left in `~/.claude/settings.json` by upstream builds.
 - The menu's "Hooks" toggle became a read-only **DSH bridge** status row.
-- **Branding**: the header mark and the app icon are the official DeepSeek logo (the 知
-  glyph knocked out of a rounded blue square), taken verbatim from the SVG on deepseek.com.
-  Upstream's walking Claude crab is replaced by `DeepSeekMarkIcon`, which while a session is
-  processing bobs, breathes, glows and sweeps a light sheen across the mark; idle is still.
+- **Branding**: the header mark and the app icon come from DeepSeek's own assets.
+  - Idle shows the whale from DeepSeek's wordmark (vector, so it stays crisp at any size).
+  - While a session is running it plays the same animated whale tail DSH's client uses for
+    its own "running" status: a 60-frame APNG (3s loop) bundled as
+    `Resources/running-whale@2x.png`, tinted to brand blue at runtime.
+  - Source note: deepseek.com also serves a 知乎 (Zhihu) icon in its footer
+    (`aria-label="Zhihu"`). That is a link to DeepSeek's Zhihu page, not the logo.
+- **Colour**: DeepSeek blue `#4D6BFE` (`TerminalColors.brand`). Upstream used Claude's
+  orange `#D97857` throughout, which is gone. A pending approval uses a warm amber
+  (`TerminalColors.attention`) because a second blue would be indistinguishable from
+  "working normally" at icon size.
 - **Dependencies**: the Sparkle auto-updater and Mixpanel analytics were dropped. They are not
   part of the DSH path, and the analytics carried upstream's own project token.
 - Mixpanel analytics from upstream are not wired to a project of ours; see `Analytics`.
