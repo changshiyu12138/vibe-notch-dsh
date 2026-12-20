@@ -645,7 +645,7 @@ struct AssistantMessageView: View {
 
 struct ProcessingIndicatorView: View {
     private let baseTexts = ["Processing", "Working"]
-    private let color = Color(red: 0.85, green: 0.47, blue: 0.34) // Claude orange
+    private let color = TerminalColors.brand // DeepSeek blue
     private let baseText: String
 
     @State private var dotCount: Int = 1
@@ -694,7 +694,7 @@ struct ToolCallView: View {
         case .running:
             return Color.white
         case .waitingForApproval:
-            return Color.orange
+            return TerminalColors.attention
         case .success:
             return Color.green
         case .error, .interrupted:
@@ -707,7 +707,7 @@ struct ToolCallView: View {
         case .running:
             return .white.opacity(0.6)
         case .waitingForApproval:
-            return Color.orange.opacity(0.9)
+            return TerminalColors.attention.opacity(0.9)
         case .success:
             return .white.opacity(0.7)
         case .error, .interrupted:
@@ -890,7 +890,8 @@ struct SubagentToolRow: View {
 
     private var statusColor: Color {
         switch tool.status {
-        case .running, .waitingForApproval: return .orange
+        case .running: return TerminalColors.brand
+        case .waitingForApproval: return TerminalColors.attention
         case .success: return .green
         case .error, .interrupted: return .red
         }
@@ -1215,7 +1216,7 @@ struct NewMessagesIndicator: View {
             .padding(.vertical, 8)
             .background(
                 Capsule()
-                    .fill(Color(red: 0.85, green: 0.47, blue: 0.34)) // Claude orange
+                    .fill(TerminalColors.brand) // DeepSeek blue
                     .shadow(color: .black.opacity(0.3), radius: 8, x: 0, y: 4)
             )
             .scaleEffect(isHovering ? 1.05 : 1.0)

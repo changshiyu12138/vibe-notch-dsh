@@ -140,7 +140,7 @@ struct EditResultContent: View {
             if result.userModified {
                 Text("(User modified)")
                     .font(.system(size: 10))
-                    .foregroundColor(.orange.opacity(0.7))
+                    .foregroundColor(TerminalColors.brand.opacity(0.7))
             }
         }
     }
@@ -323,7 +323,7 @@ struct TodoWriteResultContent: View {
     private func todoColor(for status: String) -> Color {
         switch status {
         case "completed": return .green.opacity(0.7)
-        case "in_progress": return .orange.opacity(0.7)
+        case "in_progress": return TerminalColors.brand.opacity(0.7)
         default: return .white.opacity(0.4)
         }
     }
@@ -368,7 +368,7 @@ struct TaskResultContent: View {
     private var statusColor: Color {
         switch result.status {
         case "completed": return .green.opacity(0.7)
-        case "in_progress": return .orange.opacity(0.7)
+        case "in_progress": return TerminalColors.brand.opacity(0.7)
         case "failed", "error": return .red.opacity(0.7)
         default: return .white.opacity(0.5)
         }
