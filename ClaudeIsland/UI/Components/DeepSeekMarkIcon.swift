@@ -46,12 +46,21 @@ struct DeepSeekMarkIcon: View {
     var body: some View {
         Group {
             if animated {
-                SwimmingWhaleTail(size: size, tint: color, debugPhase: debugPhase)
+                // The animated asset is a thin outline, while the idle whale is a
+                // solid fill. At 14pt the same #4D6BFE reads much darker as a thin
+                // stroke, so use the lighter tone of the same brand hue.
+                SwimmingWhaleTail(size: size, tint: swimmingTint, debugPhase: debugPhase)
             } else {
                 StaticWhaleMark(size: size, color: color)
             }
         }
         .frame(width: size, height: size)
+    }
+
+    /// Keep custom tints intact, but brighten the default brand blue for the
+    /// outline-only animated asset.
+    private var swimmingTint: Color {
+        color == TerminalColors.brand ? TerminalColors.brandLight : color
     }
 }
 

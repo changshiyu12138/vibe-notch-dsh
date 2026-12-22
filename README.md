@@ -188,7 +188,8 @@ tail -f ~/Library/Logs/VibeNotchDSH/bridge.log
   - Idle shows the whale from DeepSeek's wordmark (vector, so it stays crisp at any size).
   - While a session is running it plays the same animated whale tail DSH's client uses for
     its own "running" status: a 60-frame APNG (3s loop) bundled as
-    `Resources/running-whale@2x.png`, tinted to brand blue at runtime.
+    `Resources/running-whale@2x.png`, tinted to the lighter brand blue at runtime so the
+    thin outline stays as legible as the solid idle whale.
   - Source note: deepseek.com also serves a 知乎 (Zhihu) icon in its footer
     (`aria-label="Zhihu"`). That is a link to DeepSeek's Zhihu page, not the logo.
 - **Colour**: DeepSeek blue `#4D6BFE` (`TerminalColors.brand`). Upstream used Claude's
