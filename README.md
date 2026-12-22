@@ -108,7 +108,22 @@ Then add the bundle to your DSH profile. The bundle declares its own patch row
 ### 2. The app
 
 ```bash
-xcodebuild -scheme ClaudeIsland -configuration Release build
+./scripts/update-app.sh
+```
+
+That builds a Release binary and installs it to `/Applications/Vibe Notch.app`, replacing
+any running copy and relaunching it. It is safe to re-run after every change:
+
+- the installed app is only replaced **after** a successful build, so a broken edit leaves
+  the working copy in place;
+- the build is smoke-checked for the localized strings and the whale asset before swapping;
+- `--no-open` installs without relaunching, `--debug` builds Debug instead.
+
+To build without installing:
+
+```bash
+xcodebuild -scheme ClaudeIsland -configuration Release -derivedDataPath ./build/DerivedData \
+  build CODE_SIGNING_ALLOWED=NO
 ```
 
 Grant **Accessibility** when the notch menu asks — it is used to focus the terminal holding
