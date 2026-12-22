@@ -92,7 +92,7 @@ struct NotchMenuView: View {
                     icon: "star",
                     label: String(localized: "Star on GitHub")
                 ) {
-                    if let url = URL(string: "https://github.com/farouqaldori/vibe-notch") {
+                    if let url = URL(string: "https://github.com/changshiyu12138/vibe-notch-dsh") {
                         NSWorkspace.shared.open(url)
                     }
                 }
