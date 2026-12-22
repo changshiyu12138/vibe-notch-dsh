@@ -104,7 +104,7 @@ actor ConversationParser {
     /// Uses caching based on file modification time
     func parse(sessionId: String, cwd: String) -> ConversationInfo {
         let projectDir = cwd.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ".", with: "-")
-        let sessionFile = ClaudePaths.projectsDir.path + "/" + projectDir + "/" + sessionId + ".jsonl"
+        let sessionFile = VibeNotchPaths.projectsDir.path + "/" + projectDir + "/" + sessionId + ".jsonl"
 
         let fileManager = FileManager.default
         guard fileManager.fileExists(atPath: sessionFile),
@@ -510,7 +510,7 @@ actor ConversationParser {
     /// Build session file path
     private static func sessionFilePath(sessionId: String, cwd: String) -> String {
         let projectDir = cwd.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ".", with: "-")
-        return ClaudePaths.projectsDir.path + "/" + projectDir + "/" + sessionId + ".jsonl"
+        return VibeNotchPaths.projectsDir.path + "/" + projectDir + "/" + sessionId + ".jsonl"
     }
 
     /// Build subagent JSONL file path.
@@ -525,7 +525,7 @@ actor ConversationParser {
     /// (cross-version compatibility). If neither exists yet (file still being
     /// created) we return the nested path as the modern default.
     nonisolated static func subagentFilePath(sessionId: String, agentId: String, projectDir: String) -> String {
-        let base = ClaudePaths.projectsDir.path + "/" + projectDir
+        let base = VibeNotchPaths.projectsDir.path + "/" + projectDir
         let nested = base + "/" + sessionId + "/subagents/agent-" + agentId + ".jsonl"
         let flat = base + "/agent-" + agentId + ".jsonl"
 

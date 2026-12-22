@@ -31,9 +31,6 @@
 "Automatic" = "自动";
 "Built-in or Main" = "内置屏或主屏";
 "Notification Sound" = "提示音";
-"Claude Directory" = "Claude 目录";
-"Auto-detect" = "自动检测";
-"Choose folder…" = "选择文件夹…";
 
 /* ===== 提示音名（系统声音名，保留原名更易辨认，此处给出中文说明） ===== */
 "None" = "无";

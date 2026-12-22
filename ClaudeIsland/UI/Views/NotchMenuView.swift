@@ -39,7 +39,6 @@ struct NotchMenuView: View {
                 // Appearance settings
                 ScreenPickerRow(screenSelector: screenSelector)
                 SoundPickerRow(soundSelector: soundSelector)
-                ClaudeDirPickerRow()
 
                 Divider()
                     .background(Color.white.opacity(0.08))
@@ -125,7 +124,7 @@ struct NotchMenuView: View {
     }
 
     private func refreshStates() {
-        hooksInstalled = HookInstaller.isInstalled()
+        hooksInstalled = BridgeStatus.isActive()
         launchAtLogin = SMAppService.mainApp.status == .enabled
         screenSelector.refreshScreens()
     }

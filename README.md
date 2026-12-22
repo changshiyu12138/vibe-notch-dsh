@@ -14,7 +14,7 @@ fork ships a DSH Cordis plugin instead.
 | Event source | `~/.claude/settings.json` hooks | **Cordis plugin** (`dsh-plugin/`) |
 | Transport | Python script → Unix socket | Plugin → Unix socket (same wire format) |
 | Approval | `PermissionRequest` hook output | `approval/request` waterfall |
-| Files touched | `~/.claude/hooks/`, `~/.claude/settings.json` | DSH profile only |
+| Files touched | `~/.claude/hooks/`, `~/.claude/settings.json` | DSH profile + `~/.dsh/vibenotch/` |
 
 The app's socket wire format (`/tmp/claude-island.sock`) is deliberately unchanged, so the
 Swift side needed almost no porting.
@@ -33,7 +33,7 @@ DSH host process
         │
         └─ session/event  →  transcript.js
               ▼
-           ~/.claude/projects/<escaped-cwd>/<sessionId>.jsonl   (Claude-shaped)
+            ~/.dsh/vibenotch/projects/<escaped-cwd>/<sessionId>.jsonl   (Claude-shaped)
               ▼
            ConversationParser.swift — chat history + approval cards
 ```
@@ -46,8 +46,8 @@ vocabulary, and an approval card can only attach to a `tool_use` block it finds
 there. DSH writes a different, zstd-framed log.
 
 Rather than teach ~1100 lines of Swift a second format, `transcript.js` projects
-DSH's session events into the Claude shape at the path the app already reads. The
-Swift side stays untouched and simply finds a transcript where it expected one.
+DSH's session events into the Claude shape under Vibe Notch's own data directory.
+The parser stays unchanged and simply finds a transcript where it expects one.
 
 Without this layer the island receives approvals but logs
 `Tool <id> not found in chatItems` and never shows a card.
@@ -129,6 +129,18 @@ xcodebuild -scheme ClaudeIsland -configuration Release -derivedDataPath ./build/
 Grant **Accessibility** when the notch menu asks — it is used to focus the terminal holding
 the session.
 
+#### Migrating transcripts from an older build
+
+If you used an earlier build that wrote into `~/.claude/projects`, move only the
+DSH-owned `session-*` entries into the new private directory:
+
+```bash
+./scripts/migrate-transcripts.sh --dry-run
+./scripts/migrate-transcripts.sh
+```
+
+Claude Code's own bare-UUID transcripts are left untouched.
+
 ## Configuration
 
 | Key | Default | Meaning |
@@ -139,9 +151,9 @@ the session.
 | `log` | `true` | Append to `~/Library/Logs/VibeNotchDSH/bridge.log` |
 | `verbose` | `false` | Trace every frame sent to the app (diagnosing "the notch shows nothing") |
 
-Transcript projection writes to `~/.claude/projects/...` so the app can read it.
-Override that root with `VIBENOTCH_CLAUDE_DIR` (both halves honour
-`VIBENOTCH_SOCKET` for the socket path).
+Transcript projection writes to `~/.dsh/vibenotch/projects/...`, which belongs to
+this integration rather than Claude Code. Both halves honour `VIBENOTCH_DATA_DIR`
+if you need to override that root, and `VIBENOTCH_SOCKET` for the socket path.
 
 ## Verify
 
@@ -167,8 +179,10 @@ tail -f ~/Library/Logs/VibeNotchDSH/bridge.log
 
 ## Differences from upstream
 
-- Claude Code hook installation removed; `HookInstaller` now only **cleans up** legacy
-  `claude-island-state.py` entries left in `~/.claude/settings.json` by upstream builds.
+- Claude Code hook installation and cleanup removed. The DSH build never reads or
+  writes `~/.claude`; projected transcripts live under `~/.dsh/vibenotch/`.
+- The old "Claude Directory" menu item is gone. The app and bridge share one data
+  root, so changing a UI setting can no longer make them silently disagree.
 - The menu's "Hooks" toggle became a read-only **DSH bridge** status row.
 - **Branding**: the header mark and the app icon come from DeepSeek's own assets.
   - Idle shows the whale from DeepSeek's wordmark (vector, so it stays crisp at any size).

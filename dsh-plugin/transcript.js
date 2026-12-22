@@ -4,7 +4,7 @@
  * The Vibe Notch app renders chat history and approval cards by parsing Claude
  * Code transcripts at:
  *
- *   ~/.claude/projects/<cwd with / and . -> ->/<sessionId>.jsonl
+ *   ~/.dsh/vibenotch/projects/<cwd with / and . -> ->/<sessionId>.jsonl
  *
  * Its parser (ConversationParser.swift) is hard-coded to Claude's block
  * vocabulary: `{"type":"assistant","message":{"content":[{"type":"tool_use",
@@ -13,8 +13,8 @@
  *
  * DSH writes a different, zstd-framed event log. Rather than teach 1100 lines
  * of Swift a second format, this module projects DSH's session events into the
- * Claude shape and appends them to the path the app already reads. The app is
- * untouched: it simply finds the transcript where it always expected one.
+ * Claude shape under Vibe Notch's own data directory. The parser is shared, but
+ * no data is mixed into Claude Code's ~/.claude directory.
  *
  * Only the subset the app actually consumes is projected (user text, assistant
  * text, tool calls, tool results, thinking). Everything else is ignored.
@@ -24,8 +24,22 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-/** Home directory used to resolve ~/.claude. */
+/** Home directory used to resolve ~/.dsh/vibenotch. */
 const HOME = os.homedir()
+
+/**
+ * Root for projected transcripts. The Swift app reads the same variable.
+ * Default: ~/.dsh/vibenotch
+ */
+export function dataDir() {
+  const override = process.env.VIBENOTCH_DATA_DIR
+  if (!override) return path.join(HOME, '.dsh', 'vibenotch')
+  // Match Swift's NSString.expandingTildeInPath so both halves resolve the
+  // same override even when it is written as ~/... in a shell profile.
+  if (override === '~') return HOME
+  if (override.startsWith('~/')) return path.join(HOME, override.slice(2))
+  return override
+}
 
 /**
  * Claude Code's project-directory escape: every `/` and `.` becomes `-`.
@@ -37,8 +51,7 @@ export function projectDirFor(cwd) {
 
 /** Absolute transcript path for one DSH session. */
 export function transcriptPathFor(sessionId, cwd) {
-  const base = process.env.VIBENOTCH_CLAUDE_DIR ?? path.join(HOME, '.claude')
-  return path.join(base, 'projects', projectDirFor(cwd), `${sessionId}.jsonl`)
+  return path.join(dataDir(), 'projects', projectDirFor(cwd), `${sessionId}.jsonl`)
 }
 
 /**
@@ -50,9 +63,8 @@ export function transcriptPathFor(sessionId, cwd) {
  * identifies children by their own session id, so the mapping is 1:1.
  */
 export function subagentTranscriptPathFor(parentSessionId, childId, cwd) {
-  const base = process.env.VIBENOTCH_CLAUDE_DIR ?? path.join(HOME, '.claude')
   return path.join(
-    base,
+    dataDir(),
     'projects',
     projectDirFor(cwd),
     parentSessionId,

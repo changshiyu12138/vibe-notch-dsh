@@ -22,7 +22,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        HookInstaller.installIfNeeded()
         NSApplication.shared.setActivationPolicy(.accessory)
 
         windowManager = WindowManager()

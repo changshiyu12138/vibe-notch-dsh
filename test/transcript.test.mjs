@@ -12,6 +12,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {
+  dataDir,
   projectDirFor,
   projectEvent,
   transcriptPathFor,
@@ -40,9 +41,31 @@ test('projectDir escapes slashes and dots like ConversationParser', () => {
   assert.equal(projectDirFor('/a.b/c'), '-a-b-c')
 })
 
-test('transcriptPathFor targets <claudeDir>/projects/<escaped>/<id>.jsonl', () => {
+test('transcriptPathFor targets ~/.dsh/vibenotch/projects/<escaped>/<id>.jsonl', () => {
   const p = transcriptPathFor('session-abc', '/Users/csy/proj')
-  assert.ok(p.endsWith('/projects/-Users-csy-proj/session-abc.jsonl'), p)
+  assert.equal(p, path.join(dataDir(), 'projects', '-Users-csy-proj', 'session-abc.jsonl'))
+  assert.ok(!p.includes('/.claude/'), `must not write into Claude Code data: ${p}`)
+})
+
+test('Swift and JavaScript share the same data-root contract', () => {
+  const swift = fs.readFileSync(
+    new URL('../ClaudeIsland/Core/VibeNotchPaths.swift', import.meta.url),
+    'utf8',
+  )
+  assert.ok(swift.includes('VIBENOTCH_DATA_DIR'), 'Swift must honour the shared override')
+  assert.ok(swift.includes('.dsh/vibenotch'), 'Swift must default to the DSH-owned directory')
+  assert.ok(!swift.includes('.claude'), 'Swift must not fall back to Claude Code data')
+})
+
+test('dataDir expands a leading tilde like the Swift app', () => {
+  const previous = process.env.VIBENOTCH_DATA_DIR
+  process.env.VIBENOTCH_DATA_DIR = '~/vibenotch-test'
+  try {
+    assert.equal(dataDir(), path.join(os.homedir(), 'vibenotch-test'))
+  } finally {
+    if (previous === undefined) delete process.env.VIBENOTCH_DATA_DIR
+    else process.env.VIBENOTCH_DATA_DIR = previous
+  }
 })
 
 test('user/message projects to a user record with a text block', () => {
@@ -159,8 +182,8 @@ test('irrelevant events project to nothing', () => {
 
 test('projector appends newline-delimited JSON that round-trips', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vibenotch-projector-'))
-  const previous = process.env.VIBENOTCH_CLAUDE_DIR
-  process.env.VIBENOTCH_CLAUDE_DIR = tmp
+  const previous = process.env.VIBENOTCH_DATA_DIR
+  process.env.VIBENOTCH_DATA_DIR = tmp
   try {
     const projector = new TranscriptProjector({ log: () => {} })
     const cwd = '/Users/csy/proj'
@@ -183,8 +206,8 @@ test('projector appends newline-delimited JSON that round-trips', () => {
     projector.remove('sess-1', cwd)
     assert.equal(fs.existsSync(file), false, 'remove deletes the transcript')
   } finally {
-    if (previous === undefined) delete process.env.VIBENOTCH_CLAUDE_DIR
-    else process.env.VIBENOTCH_CLAUDE_DIR = previous
+    if (previous === undefined) delete process.env.VIBENOTCH_DATA_DIR
+    else process.env.VIBENOTCH_DATA_DIR = previous
     fs.rmSync(tmp, { recursive: true, force: true })
   }
 })
@@ -196,8 +219,8 @@ test('subagentTranscriptPathFor nests under the parent session', () => {
 
 test('a registered child writes to the parent subagent file', () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vibenotch-child-'))
-  const previous = process.env.VIBENOTCH_CLAUDE_DIR
-  process.env.VIBENOTCH_CLAUDE_DIR = tmp
+  const previous = process.env.VIBENOTCH_DATA_DIR
+  process.env.VIBENOTCH_DATA_DIR = tmp
   try {
     const projector = new TranscriptProjector({ log: () => {} })
     const cwd = '/Users/csy/proj'
@@ -221,8 +244,8 @@ test('a registered child writes to the parent subagent file', () => {
     })
     assert.equal(after, transcriptPathFor('child-9', cwd))
   } finally {
-    if (previous === undefined) delete process.env.VIBENOTCH_CLAUDE_DIR
-    else process.env.VIBENOTCH_CLAUDE_DIR = previous
+    if (previous === undefined) delete process.env.VIBENOTCH_DATA_DIR
+    else process.env.VIBENOTCH_DATA_DIR = previous
     fs.rmSync(tmp, { recursive: true, force: true })
   }
 })
