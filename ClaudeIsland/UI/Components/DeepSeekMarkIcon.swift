@@ -147,10 +147,9 @@ private final class WhaleTailFrames {
         let resolved = NSColor(tint).usingColorSpace(.sRGB) ?? .systemBlue
         let pixels = max(Int(size.rounded(.up) * 2), 28)   // 2x for retina crispness
 
-        // The asset is grayscale+alpha line art: the tail is drawn dark on a light
-        // background, not as a transparent silhouette. Using alpha alone as the mask
-        // would fill the whole square, so the coverage is (1 - gray) * alpha:
-        // dark strokes become opaque, the light background drops out.
+        // The asset is a solid silhouette drawn dark on a light background. Coverage
+        // is (1 - gray) * alpha: the filled tail becomes opaque and the light
+        // background drops out. The same path also accepts the original line art.
         guard let tintedCG = Self.tintLineArt(cg, tint: resolved.cgColor, pixels: pixels) else {
             return nil
         }
@@ -160,7 +159,7 @@ private final class WhaleTailFrames {
         return image
     }
 
-    /// Recolour grayscale line art to a solid tint.
+    /// Recolour a grayscale silhouette (or line art) to a solid tint.
     ///
     /// Reads the source as 8-bit gray+alpha, computes coverage per pixel, and
     /// writes a premultiplied RGBA image. Antialiased stroke edges are preserved
